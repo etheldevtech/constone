@@ -70,7 +70,7 @@ fyp_12917024/
 ├─ README.md
 ├─ requirements.txt
 ├─ docs/                    setup, API, AI and database guides
-├─ samples/course_update.eml   a real email for trying the .eml import
+├─ samples/                 .eml emails to import + the Security Incident category (samples/README.md)
 ├─ tests/test_backend.py    all tests (a fake AI and a fake mailbox, so no setup needed)
 └─ backend/
    ├─ __main__.py           the command line: python -m backend ...

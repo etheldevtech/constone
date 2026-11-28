@@ -1,0 +1,61 @@
+From: Grace Chan <grace.chan@company.example>
+To: IT Helpdesk <helpdesk@company.example>
+Subject: FW: Updated bank details - Invoice INV-20931
+Date: Fri, 27 Nov 2026 09:18:40 +0800
+Message-ID: <sample-helpdesk-02.20261127@company.example>
+X-Mailer: Microsoft Outlook 16.0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+<html>
+<head><style>p {margin:0; font-family:Calibri,sans-serif; font-size:11pt}</style></head>
+<body>
+<p>Dear Helpdesk,</p>
+<p>&nbsp;</p>
+<p>Please see the email below. It reached our Accounts Payable inbox on Wednesday afternoon
+and asks us to pay invoice INV-20931 (HKD 186,400) into a new bank account.</p>
+<p>&nbsp;</p>
+<p>I called Harbour Lane Supplies this morning. They confirmed that they did not send it and that
+their bank details have not changed. Their real address is accounts@harbourlane-supplies.example;
+this one came from accounts@harbourlane-suppl1es.example (a &quot;1&quot; in place of the &quot;i&quot;).</p>
+<p>&nbsp;</p>
+<p>No payment has been made, nobody replied, and we did not open the PDF. My colleagues Ricky
+and Wendy in AP received the same email.</p>
+<p>&nbsp;</p>
+<p>Could your team block the sender and check whether anyone else in the company received it?</p>
+<p>&nbsp;</p>
+<p>Best regards,</p>
+<p><b>Grace Chan</b><br>
+Senior Accountant, Accounts Payable<br>
+Finance Department | 12/F, Tower 2<br>
+Tel: +852 2345 6789</p>
+<p>&nbsp;</p>
+<p style="font-size:8pt;color:#808080">CONFIDENTIALITY: This email and any attachments are
+confidential and intended solely for the addressee. If you have received it in error, please
+delete it and notify the sender.</p>
+<p>&nbsp;</p>
+<div>---------- Forwarded message ---------<br>
+From: Harbour Lane Supplies Accounts &lt;accounts@harbourlane-suppl1es.example&gt;<br>
+Date: Wed, 25 Nov 2026 at 16:12<br>
+Subject: Updated bank details - Invoice INV-20931<br>
+To: ap@company.example</div>
+<p>&nbsp;</p>
+<p>Dear Valued Customer,</p>
+<p>&nbsp;</p>
+<p>Please be informed that due to an ongoing audit, our company bank account has been changed
+with immediate effect. Kindly settle the outstanding invoice INV-20931 (HKD 186,400.00) to the
+new account below TODAY to avoid late payment charges and suspension of supply.</p>
+<p>&nbsp;</p>
+<p>Bank: Eastern Pacific Bank<br>
+Account name: Harbour Lane Supplies Ltd.<br>
+Account no.: 012-345678-901</p>
+<p>&nbsp;</p>
+<p>The updated invoice is attached for your reference (INV-20931.pdf). Please send the payment
+slip to this email once done.</p>
+<p>&nbsp;</p>
+<p>Thanks &amp; Regards,<br>
+Accounts Department<br>
+Harbour Lane Supplies Ltd.</p>
+</body>
+</html>
