@@ -1,0 +1,6 @@
+flask>=3.0
+flask-cors>=5.0
+msal>=1.30
+requests>=2.31
+ollama>=0.4
+pydantic>=2.7

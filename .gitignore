@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.env
+backend/.env
+SecretData.md
+backend/data/*.json
+backend/data/*.bak
+backend/data/*.tmp
+backend/data/finetune/
+!backend/data/evaluation/dataset.json
+SecretData.md
