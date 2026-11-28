@@ -2,10 +2,12 @@
 Forms and categories.
 
   GET    /api/forms                          list (?include_deleted=true)
-  POST   /api/forms                          create {name, description, fields: [...]}
+  POST   /api/forms                          create {name, description, fields: [...], cat_id?}
   GET    /api/forms/field-types              supported field types
   GET    /api/forms/<id>                     one form
   PUT    /api/forms/<id>                     update; only the keys sent change (version + 1)
+                                             cat_id (optional, not stored on the form) sets
+                                             that category's form_id to this form
   DELETE /api/forms/<id>                     soft delete (refused while a category uses it)
   GET    /api/forms/<id>/template            the plain-text form the AI fills
   POST   /api/forms/<id>/parse               {text} -> values (try the form reader)

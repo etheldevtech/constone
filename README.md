@@ -11,7 +11,7 @@ saved as a **ticket** that support staff review.
 - **API:** a Flask REST API. The React frontend comes later.
 
 ## How it works
-
+ 
 ```
 Microsoft 365 mailbox
    │  Graph API: new mail only, each email stored once

@@ -70,6 +70,7 @@ class FormIn(BaseModel):
     name: str
     description: str = ""
     fields: list[FormField] = Field(default_factory=list)
+    cat_id: Optional[str] = Field(default=None, exclude=True)   # category to connect; not saved on the form
 
     @model_validator(mode="after")
     def names_and_labels_are_unique(self):

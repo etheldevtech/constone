@@ -162,6 +162,16 @@ See the plain-text form the AI will fill:
 Every update adds 1 to the form's `version`, and each ticket records the version it was filled
 with. A form that a category still uses cannot be deleted.
 
+To connect a form to a category that already exists, send `cat_id` when you create or update the
+form. The API sets that category's `form_id` to this form. `cat_id` is not stored on the form. An
+unknown `cat_id` gives HTTP 400 and nothing is saved.
+
+```powershell
+# connect form $f.id to category CAT-002 (the category's form_id becomes $f.id)
+Invoke-RestMethod -Method Put "$api/forms/$($f.id)" -ContentType "application/json" `
+  -Body (@{ cat_id = "CAT-002" } | ConvertTo-Json)
+```
+
 ## 5. Create a category
 
 A category is one kind of request. The AI reads its **name**, **description**, **keywords** and

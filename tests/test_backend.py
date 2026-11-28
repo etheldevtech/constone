@@ -220,6 +220,25 @@ class ApiTest(BaseTest):
         self.assertEqual(self.client.get(f"/api/categories/{cid}").status_code, 404)
         self.assertEqual(self.client.put(f"/api/forms/{fid}", json={"description": "v2"}).json["version"], 2)
 
+    def test_form_cat_id_connects_category(self):
+        cid = self.client.post("/api/categories", json={"name": "Parking", "description": "Car park passes"}).json["id"]
+        form = {"name": "Parking Form", "fields": [{"name": "plate", "label": "Car plate"}], "cat_id": cid}
+        r = self.client.post("/api/forms", json=form)
+        self.assertEqual(r.status_code, 201, r.json)
+        fid = r.json["id"]
+        self.assertNotIn("cat_id", r.json)                                              # not stored on the form
+        self.assertNotIn("cat_id", self.client.get(f"/api/forms/{fid}").json)
+        self.assertEqual(self.client.get(f"/api/categories/{cid}").json["form_id"], fid)
+        # update: move the category to another form
+        fid2 = self.client.post("/api/forms", json={"name": "Parking Form v2"}).json["id"]
+        r = self.client.put(f"/api/forms/{fid2}", json={"cat_id": cid})
+        self.assertEqual(r.status_code, 200, r.json)
+        self.assertEqual(self.client.get(f"/api/categories/{cid}").json["form_id"], fid2)
+        # unknown cat_id: 400 and nothing is saved
+        bad = self.client.post("/api/forms", json={"name": "Orphan Form", "cat_id": "CAT-999"})
+        self.assertEqual(bad.status_code, 400)
+        self.assertFalse(any(f["name"] == "Orphan Form" for f in self.client.get("/api/forms").json))
+
     def test_email_to_ticket_review_and_status(self):
         set_llm(FakeLLM(fake_responder(values={"Device type": "Laptop", "Asset tag": "LT-0457",
                                                "Location": "HK office 5F", "Problem description": "flicker"})))

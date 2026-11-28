@@ -12,19 +12,27 @@ from backend.schemas import BadRequestError, CategoryIn, FormIn
 
 
 def save_form(data: dict, form_id: str | None = None) -> dict:
-    """Create a form, or update one when form_id is given (only the keys sent change; version + 1)."""
+    """Create a form, or update one when form_id is given (only the keys sent change; version + 1).
+    With cat_id, that category's form_id is set to this form."""
     db = get_db()
     current = db.forms.get(form_id) if form_id else None
     if current:
         data = {"name": current["name"], "description": current["description"],
                 "fields": current["fields"], **data}
-    form = FormIn.model_validate(data).model_dump(mode="json")
+    form_in = FormIn.model_validate(data)
+    form, cat_id = form_in.model_dump(mode="json"), form_in.cat_id
     if any(f["id"] != form_id and f["name"].lower() == form["name"].lower() for f in db.forms.all()):
         raise BadRequestError(f"form '{form['name']}' already exists")
-    if not current:
-        return db.forms.insert({**form, "version": 1})
-    # Tickets keep the version they were filled with (ticket.ai.form_version)
-    return db.forms.update(form_id, {**form, "version": current.get("version", 1) + 1})
+    if cat_id and not db.categories.find(id=cat_id):
+        raise BadRequestError(f"cat_id '{cat_id}' does not exist")
+    if current:
+        # Tickets keep the version they were filled with (ticket.ai.form_version)
+        form = db.forms.update(form_id, {**form, "version": current.get("version", 1) + 1})
+    else:
+        form = db.forms.insert({**form, "version": 1})
+    if cat_id:
+        db.categories.update(cat_id, {"form_id": form["id"]})
+    return form
 
 
 def delete_form(form_id: str) -> dict:

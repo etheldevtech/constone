@@ -126,7 +126,7 @@ real one.
 ```powershell
 $api = "http://127.0.0.1:5000/api"
 $settings = @{
-  mailboxes                = @("admin@esh-demo.com")
+  mailboxes                = @("")
   sender_filter            = @()            # e.g. @("someone@example.com", "@company.com"); empty = everyone
   subject_filter           = @()            # e.g. @("IT", "help"); empty = every subject
   after_fetch_action       = "mark_read"    # mark_read | none | delete
