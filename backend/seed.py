@@ -1,19 +1,20 @@
 """
-seed.py
-Creates the starting forms and categories (IT help desk), matching the report.
+The starting forms and categories (an IT help desk with 7 request types).
 
-    python -m backend.seed            # only if empty
-    python -m backend.seed --reset    # wipe ALL JSON data (tickets, emails...) and re-seed
+    python -m backend seed            # only when there are no forms / categories yet
+    python -m backend seed --reset    # wipe ALL data (tickets, emails...) first; .bak copies are kept
+
+The API also calls seed() when it starts, so a first run is ready to use.
 """
 
 from __future__ import annotations
 
-import argparse
 import shutil
 
-from backend.services import form_service
-from backend.storage.db import Database, get_db, set_db
+from backend.db import Database, get_db, set_db
+from backend.services.forms import save_category, save_form
 
+# Each form has a "key"; a category names the form it uses with "form": <key>.
 FORMS = [
     {
         "key": "account",
@@ -206,37 +207,23 @@ CATEGORIES = [
 ]
 
 
-def seed(db: Database | None = None) -> dict:
-    if db is not None:
-        set_db(db)
+def seed() -> dict:
+    """Create the default forms and categories, unless some already exist."""
     db = get_db()
-    if db.categories.count() or db.forms.count():
+    if db.categories.all() or db.forms.all():
         return {"seeded": False, "message": "data already exists (use --reset to re-seed)"}
-    form_ids = {}
-    for f in FORMS:
-        data = {k: v for k, v in f.items() if k != "key"}
-        form_ids[f["key"]] = form_service.create_form(data)["id"]
+    form_ids = {f["key"]: save_form({k: v for k, v in f.items() if k != "key"})["id"] for f in FORMS}
     for c in CATEGORIES:
-        data = {k: v for k, v in c.items() if k != "form"}
-        data["form_id"] = form_ids[c["form"]]
-        form_service.create_category(data)
+        save_category({**{k: v for k, v in c.items() if k != "form"}, "form_id": form_ids[c["form"]]})
     return {"seeded": True, "forms": len(FORMS), "categories": len(CATEGORIES)}
 
 
-def reset(db: Database | None = None) -> None:
-    db = db or get_db()
+def reset() -> None:
+    """Move every data file to <name>.json.bak, then start with an empty database."""
+    db = get_db()
     for name in ("forms", "categories", "emails", "tickets", "corrections", "settings"):
-        p = db.data_dir / f"{name}.json"
-        if p.exists():
-            shutil.copy(p, p.with_suffix(".json.bak"))
-            p.unlink()
+        path = db.data_dir / f"{name}.json"
+        if path.exists():
+            shutil.copy(path, path.with_suffix(".json.bak"))
+            path.unlink()
     set_db(Database(db.data_dir))
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--reset", action="store_true", help="wipe all JSON data first (a .bak copy is kept)")
-    args = ap.parse_args()
-    if args.reset:
-        reset()
-    print(seed())

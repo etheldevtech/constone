@@ -1,58 +1,61 @@
-# How to set up, add a category and form, and let the AI sort new mail
+# Setup: install, run, connect a mailbox
 
-This backend reads a Microsoft 365 inbox, asks a local AI (Ollama) which **category** the email belongs to, fills that category's **form**, and saves a **ticket**.
-
-All commands are PowerShell, run from the project folder:
+All commands are for **PowerShell**, run from the project folder:
 
 ```powershell
 cd C:\Users\ethel\OneDrive\Desktop\fyp_12917024
 ```
 
-Keep the API server running in one window. Run the other commands in a second window.
+Contents:
 
-```powershell
-$api = "http://127.0.0.1:5000/api"
-```
+1. [What you need](#1-what-you-need)
+2. [Install](#2-install)
+3. [The settings file](#3-the-settings-file-env)
+4. [Check the install](#4-check-the-install)
+5. [Start the API](#5-start-the-api)
+6. [Connect a Microsoft 365 mailbox](#6-connect-a-microsoft-365-mailbox)
+7. [Start again with clean data](#7-start-again-with-clean-data)
+8. [Troubleshooting](#8-troubleshooting)
 
 ---
 
-## 1. How to set up
+## 1. What you need
 
-### 1.1 Software
-
-| Software | What it is for |
+| Software | Needed for |
 |---|---|
-| Python 3.11 or newer | the API |
-| Ollama, with the model `qwen2.5:7b` | the local AI |
-| An Azure AD app with Graph application permissions `Mail.Read` and `Mail.ReadWrite` (admin consent granted) | reading a real mailbox |
+| Python 3.11 or newer (tested on 3.13) | the backend |
+| Ollama, with the model `qwen2.5:7b` (about 5 GB of disk, 8 GB+ of RAM) | the AI |
+| An Azure AD app with the Graph **application** permissions `Mail.Read` and `Mail.ReadWrite`, admin consent granted | reading a real mailbox only |
 
-A real mailbox is required only for section 4. Category, form, and a pasted test email work without Azure.
+Everything except section 6 works without Azure. You can type in or upload test emails instead.
 
-### 1.2 Install
+## 2. Install
+
+Check Python:
 
 ```powershell
 python --version
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+```
+
+It should print `Python 3.11` or newer. If not, install it from https://www.python.org/downloads/
+and tick **"Add python.exe to PATH"**.
+
+Install the packages (Flask, Flask-CORS, MSAL, requests, ollama, pydantic):
+
+```powershell
 python -m pip install -r requirements.txt
 ```
 
-If PowerShell blocks the activate script, run this once, then activate again:
-
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
-
-Install Ollama from https://ollama.com/download, then:
+Install Ollama from https://ollama.com/download, then download the model (one time, about 4.7 GB):
 
 ```powershell
 ollama pull qwen2.5:7b
 ollama list
 ```
 
-`ollama list` should show `qwen2.5:7b`. Ollama listens on `http://localhost:11434`.
+`ollama list` should show `qwen2.5:7b`. Ollama runs in the background on `http://localhost:11434`.
 
-### 1.3 Settings file
+## 3. The settings file `.env`
 
 ```powershell
 Copy-Item backend\.env.example backend\.env
@@ -71,223 +74,125 @@ API_HOST=127.0.0.1
 API_PORT=5000
 ```
 
-Leave the three `GRAPH_` lines empty if you are not connecting a mailbox yet. Do not commit `backend/.env`.
+Leave the three `GRAPH_` lines empty until you connect a mailbox.
 
-### 1.4 Start
+> `backend/.env` holds secrets. It is in `.gitignore`. Never commit or share it.
+
+## 4. Check the install
 
 ```powershell
-python -m backend.app
+python -m unittest
 ```
 
-The first start creates 7 categories and 7 forms in `backend/data/`. The API is at http://127.0.0.1:5000.
+Expected: `Ran 27 tests ... OK`. The tests use a fake AI and a fake mailbox, so they need neither
+Ollama nor the internet.
 
-Check it from the second window:
+## 5. Start the API
+
+```powershell
+python -m backend serve
+```
+
+On the first start the 7 default categories and their 7 forms are created in `backend/data/`.
+Leave this window open. The API runs at **http://127.0.0.1:5000**, and opening that address in a
+browser lists every route. Stop the server with `Ctrl + C`.
+
+Open a **second** PowerShell window in the same folder and check the connections:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:5000/api/health | ConvertTo-Json -Depth 5
 ```
 
-You want:
+Check for:
 
-- `ollama.ok = true` and `model_available = true`
-- `graph_configured = true` when the mailbox values in `.env` are filled in
+- `ollama.ok = true` and `ollama.model_available = true`
+- `graph_configured = true`, once the `GRAPH_` values are in `.env`. Restart the server after editing `.env`.
 - `counts.categories = 7`
 
-Stop the server with `Ctrl + C`.
+Another port: `python -m backend serve --port 5050`.
 
-### 1.5 Tell it which mailbox to read
+To try the AI now, see [API.md](API.md).
 
-Do this before section 4. Replace the address with the real mailbox.
+## 6. Connect a Microsoft 365 mailbox
+
+You need the `GRAPH_` values in `backend/.env`, `graph_configured = true` in `/api/health`, and
+an Azure app that may read the mailbox (see section 1).
+
+### 6.1 Tell the backend which mailbox to read
+
+Run this in the second window, while the server is running. Replace the mailbox address with the
+real one.
 
 ```powershell
+$api = "http://127.0.0.1:5000/api"
 $settings = @{
-  mailboxes               = @("admin@esh-demo.com")
-  sender_filter           = @()
-  subject_filter          = @()
-  after_fetch_action      = "mark_read"
-  only_unread             = $true
-  fetch_interval_minutes  = 5
+  mailboxes                = @("admin@esh-demo.com")
+  sender_filter            = @()            # e.g. @("someone@example.com", "@company.com"); empty = everyone
+  subject_filter           = @()            # e.g. @("IT", "help"); empty = every subject
+  after_fetch_action       = "mark_read"    # mark_read | none | delete
+  only_unread              = $true
+  fetch_interval_minutes   = 5
   initial_lookback_minutes = 1440
-  auto_process            = $true
+  auto_process             = $true          # run the AI right after fetching
 } | ConvertTo-Json
 Invoke-RestMethod -Method Put "$api/settings" -ContentType "application/json" -Body $settings
 ```
 
-`auto_process = true` means: after mail is saved, the AI assigns a category and fills the form.
+### 6.2 Test with a dry run
 
----
-
-## 2. How to create a category
-
-A category is one kind of request, for example "Access Card". The AI reads the **name**, **description**, **keywords**, and **example emails**, then picks one category for each email.
-
-Create the form first (section 3) so you have a `form_id` to attach. A category with no form still gets a ticket, and the form fields stay empty.
-
-```powershell
-$cat = @{
-  name             = "Access Card"
-  description      = "Lost, broken, or not-working staff access cards. Use this when the sender wants a card replaced, reissued, or fixed."
-  form_id          = "FRM-008"          # id returned when you created the form
-  content_keywords = @("access card", "door card", "staff card")
-  subject_keywords = @("access card")
-  examples         = @(
-    "I lost my access card and cannot enter 5F. Please reissue it. My name is Chan Tai Man."
-  )
-  default_priority = "Normal"           # Low | Normal | High | Urgent
-  assigned_team    = "Facilities"
-  active           = $true
-} | ConvertTo-Json
-Invoke-RestMethod -Method Post "$api/categories" -ContentType "application/json" -Body $cat
-```
-
-The new category is used on the next email. No retraining step is required. Set `active` to `$false` to hide it from the AI without deleting it.
-
-See what already exists (the first start creates CAT-001 to CAT-007):
-
-```powershell
-(Invoke-RestMethod "$api/categories") | Select-Object id, name, form_id, active
-```
-
-Change one later:
-
-```powershell
-Invoke-RestMethod -Method Put "$api/categories/CAT-008" -ContentType "application/json" -Body (@{
-  description = "Lost, broken, or not-working staff access cards, including visitor cards."
-} | ConvertTo-Json)
-```
-
-Add another example email (these help the AI):
-
-```powershell
-Invoke-RestMethod -Method Post "$api/categories/CAT-008/examples" -ContentType "application/json" -Body (@{
-  text = "My door card does not beep at the 3F gate this morning."
-} | ConvertTo-Json)
-```
-
-The seven built-in categories are: Account / Password Issue, Hardware Repair, New Staff Onboarding, Software Request, Network / Wi-Fi Issue, Printer Issue, General Inquiry.
-
----
-
-## 3. How to create a form
-
-A form is the list of fields the AI fills after it picks a category. Create the form, copy the returned `id` (for example `FRM-008`), and put that id in the category's `form_id`.
-
-Field `name` must be snake_case and start with a letter (`card_number`). `label` is the words the AI sees, and it must not contain `:`. `select` and `multiselect` need an `options` list. Names and labels must be unique inside one form.
-
-Allowed `type` values: `text`, `textarea`, `number`, `date`, `datetime`, `email`, `phone`, `select`, `multiselect`, `boolean`.
-
-```powershell
-$form = @{
-  name        = "Access Card Form"
-  description = "Details needed to replace or fix a staff access card"
-  fields      = @(
-    @{ name = "staff_name";  label = "Staff name";  type = "text";  required = $true
-       description = "Full name of the person who needs the card" },
-    @{ name = "card_number"; label = "Card number"; type = "text";  required = $false
-       description = "Number printed on the card, if the email states it" },
-    @{ name = "floor";       label = "Floor";       type = "select"; required = $true
-       options = @("1F", "2F", "3F", "Other") },
-    @{ name = "problem";     label = "Problem";     type = "textarea"; required = $true
-       description = "What is wrong with the card, in the sender's words" }
-  )
-} | ConvertTo-Json -Depth 6
-$f = Invoke-RestMethod -Method Post "$api/forms" -ContentType "application/json" -Body $form
-$f.id
-```
-
-See the plain-text form the AI fills:
-
-```powershell
-(Invoke-RestMethod "$api/forms/$($f.id)/template").template
-```
-
-List every form:
-
-```powershell
-(Invoke-RestMethod "$api/forms") | Select-Object id, name, version
-```
-
-A form that a category still uses cannot be deleted. Point the category at another form first, or delete the category.
-
-On Windows PowerShell 5.1, wrap `Invoke-RestMethod` in `( )` before `Select-Object` when the API returns a list.
-
----
-
-## 4. Last 30 minutes of email, then the AI assigns a category and fills the form
-
-### What works today
-
-The path is already built and is the normal way this backend runs:
-
-1. Read messages from the **Inbox** of each mailbox in settings.
-2. Save each new message once (`graph_id` / `Message-ID` duplicates are skipped).
-3. Because `auto_process` defaults to `true`, call the AI on each saved message that is still `pending`.
-4. The AI picks **one** category and fills **that category's form**.
-5. The result is stored as a ticket. Open tickets with `GET /api/tickets`.
-
-Two ways to run it:
-
-**One time**
-
-```powershell
-Invoke-RestMethod -Method Post "$api/emails/fetch" -ContentType "application/json" -Body "{}"
-```
-
-**On a timer** (default every 5 minutes). Stop the server with `Ctrl + C`, then:
-
-```powershell
-python -m backend.app --with-scheduler
-```
-
-Or one cycle from Windows Task Scheduler:
-
-```powershell
-python -m backend.scheduler --once
-```
-
-Each new email becomes a ticket. Check them:
-
-```powershell
-(Invoke-RestMethod "$api/tickets").items | Select-Object id, status, category_name, subject
-```
-
-`status = "New"` means the AI was confident enough. `status = "Needs Review"` means the confidence was under 0.60, or the two AI passes disagreed. A failed AI call leaves the email `pending` and retries up to 3 times.
-
-This needs all of the following at the same time:
-
-- `backend/.env` has the three `GRAPH_` values, and the server was restarted after you saved them
-- `GET /api/health` shows `graph_configured = true` and `ollama.model_available = true`
-- `settings.mailboxes` contains the real mailbox address
-- the Azure app can read that mailbox (application `Mail.Read` and `Mail.ReadWrite`, admin consent)
-
-Try a dry run first. A dry run lists mail and does not save it, mark it read, or call the AI:
+A dry run lists the mail it would read. It does not save anything, mark mail as read, or call the AI.
 
 ```powershell
 Invoke-RestMethod -Method Post "$api/emails/fetch" -ContentType "application/json" -Body '{"dry_run": true}' | ConvertTo-Json -Depth 5
 ```
 
-### What the default time window actually is
+### 6.3 Fetch for real (emails → AI → tickets)
 
-The default fetch is **unread Inbox mail since the previous successful fetch**.
+```powershell
+Invoke-RestMethod -Method Post "$api/emails/fetch" -ContentType "application/json" -Body '{}' | ConvertTo-Json -Depth 5
+(Invoke-RestMethod "$api/tickets").items | Select-Object id, status, category_name, subject
+```
+
+What happens:
+
+1. The backend reads the **Inbox** of each mailbox (up to 500 messages per fetch).
+2. It stores each new email once. A known Graph id or `Message-ID` counts as a duplicate.
+3. Only **after** an email is stored is it marked as read (or deleted, if `after_fetch_action = "delete"`).
+4. When `auto_process` is on, the AI processes up to 50 pending emails. Each one becomes a ticket.
+   - `status = "New"`: the AI was confident.
+   - `status = "Needs Review"`: the confidence was below 0.60, or the agents disagreed.
+5. If the AI fails, the email stays `pending` and is tried again on the next fetch, at most 3 times.
+
+### 6.4 Fetch automatically
+
+Start the server with the scheduler. It fetches and processes every `fetch_interval_minutes`:
+
+```powershell
+python -m backend serve --with-scheduler
+```
+
+Or run one cycle at a time, for example from Windows Task Scheduler:
+
+```powershell
+python -m backend fetch
+```
+
+### 6.5 Which mail is read
+
+By default, each fetch reads **unread Inbox mail received since the previous fetch**:
 
 | Situation | Mail that is read |
 |---|---|
-| First fetch for that mailbox | unread Inbox mail from the last `initial_lookback_minutes` (default **1440 minutes, which is 24 hours**) |
-| Every fetch after that | unread Inbox mail with `receivedDateTime` **after** `last_fetch_at` for that mailbox |
-| Scheduler | the same rule, repeated every `fetch_interval_minutes` (default **5**) |
+| First fetch of a mailbox | unread mail from the last `initial_lookback_minutes` (default 1440 = 24 hours) |
+| Every fetch after that | unread mail received after `last_fetch_at` for that mailbox |
+| Scheduler | the same rule, every `fetch_interval_minutes` (default 5) |
 
-So a normal run does **not** use a fixed "last 30 minutes" window, and it does **not** include mail that is already read. It also reads the Inbox only (up to 500 messages per mailbox per fetch) and sends at most 50 pending emails to the AI per fetch.
+So a normal fetch does **not** use a fixed time window, and it skips mail that is already read.
 
-`after_fetch_action` defaults to `mark_read`, so a message saved once is marked read and will not be picked up again while `only_unread` is true.
-
-### How to fetch the last 30 minutes, including mail that is already read
-
-Set unread-only off, then pass `since` as UTC time 30 minutes ago. `process: true` runs the AI even if you later turn `auto_process` off.
+**Example: fetch the last 30 minutes, including mail that is already read.**
 
 ```powershell
-Invoke-RestMethod -Method Patch "$api/settings" -ContentType "application/json" -Body (@{
-  only_unread = $false
-} | ConvertTo-Json)
+Invoke-RestMethod -Method Patch "$api/settings" -ContentType "application/json" -Body '{"only_unread": false}'
 
 $since = (Get-Date).ToUniversalTime().AddMinutes(-30).ToString("yyyy-MM-ddTHH:mm:ssZ")
 Invoke-RestMethod -Method Post "$api/emails/fetch" -ContentType "application/json" -Body (@{
@@ -296,6 +201,32 @@ Invoke-RestMethod -Method Post "$api/emails/fetch" -ContentType "application/jso
 } | ConvertTo-Json)
 ```
 
-Messages already stored are counted as duplicates and are not turned into a second ticket. To make the **first** fetch use 30 minutes and still skip read mail, leave `only_unread` as `$true` and set `initial_lookback_minutes` to `30` **before any fetch has saved `last_fetch_at`**. After the first successful fetch, the next runs follow `last_fetch_at`, so pass `since` again whenever you want a fresh 30-minute window.
+Emails that are already stored count as duplicates and do not get a second ticket. To make only
+the **first** fetch look back 30 minutes, set `initial_lookback_minutes` to `30` before that fetch.
 
-To repeat that 30-minute pull automatically, set `fetch_interval_minutes` to `30` and start with `--with-scheduler`. That still follows `last_fetch_at` (new mail since the last cycle), which lines up with 30 minutes only when the job really runs every 30 minutes and does not skip a cycle.
+## 7. Start again with clean data
+
+```powershell
+python -m backend seed --reset
+```
+
+This deletes all forms, categories, emails, tickets, reviews and settings, keeping a `.bak` copy of
+each file in `backend/data/`. Then it creates the 7 default categories and forms again. Stop the
+server first.
+
+## 8. Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| `python` not found | Reinstall Python with "Add to PATH", or use `py` instead of `python`. |
+| `ModuleNotFoundError: flask` (or similar) | Run `python -m pip install -r requirements.txt` again (section 2). |
+| `No module named backend` | Run commands from the project folder `fyp_12917024`, not from inside `backend\`. |
+| `/api/health` shows `ollama.ok = false` | Start the Ollama app, then check `ollama list`. |
+| `model_available = false` | Run `ollama pull qwen2.5:7b`, or set `OLLAMA_MODEL` in `.env` and `llm_model` in the settings to a model you have. |
+| HTTP 503 `llm_unavailable` | Ollama is not running or is too slow. Start it and try again. |
+| `Graph credentials missing` | Fill in the `GRAPH_` values in `backend\.env` and restart the server. |
+| Graph `401` / `403` | Check that the client secret has not expired, and that the app has `Mail.Read` / `Mail.ReadWrite` with admin consent. |
+| A fetch finds 0 emails | Only unread mail since the last fetch is read (section 6.5). Send `{"since": "2026-11-01T00:00:00Z"}` or set `only_unread` to `false`. |
+| Chinese looks wrong in the console | Run `$env:PYTHONUTF8 = 1` first. The JSON files are always UTF-8. |
+| Port 5000 is already in use | `python -m backend serve --port 5050` |
+| An empty table from `Select-Object` | Windows PowerShell 5.1: put `( … )` around `Invoke-RestMethod` when the API returns a list. |

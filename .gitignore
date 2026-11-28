@@ -1,11 +1,14 @@
+# Python
 __pycache__/
 *.pyc
+
+# Secrets: never commit
 .env
 backend/.env
 SecretData.md
+
+# Data the app creates at run time (the evaluation dataset and reports stay tracked)
 backend/data/*.json
 backend/data/*.bak
 backend/data/*.tmp
 backend/data/finetune/
-!backend/data/evaluation/dataset.json
-SecretData.md
