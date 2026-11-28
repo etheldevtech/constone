@@ -1,7 +1,5 @@
 # AI-Driven Email to Ticket Automation – Backend
 
-COMP8960SEF Capstone Project · WONG WAN NGA ETHEL (s12917024)
-
 This backend reads support emails from a Microsoft 365 mailbox. A local AI works out what each
 sender wants, picks the right **category**, and fills in that category's **form**. The result is
 saved as a **ticket** that support staff review.
